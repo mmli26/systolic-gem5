@@ -1,0 +1,11 @@
+chisel/target/
+chisel/project/target/
+chisel/project/project/
+chisel/test_run_dir/
+verilator/obj_dir/
+verilator/generated/
+verilator/accel_dump.vcd
+gem5/src/accel/verilated/
+sw/*.elf
+m5out/
+results/runs/

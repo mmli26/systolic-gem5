@@ -1,0 +1,29 @@
+# gem5 build integration for the Verilated Chisel accelerator.
+# Built via:  scons EXTRAS=<project>/gem5/src build/RISCV/gem5.opt
+# Run scripts/verilate_for_gem5.sh first to populate ./verilated.
+import glob
+import os
+import subprocess
+
+Import('*')
+
+here = Dir('.').srcnode().abspath
+vdir = os.path.join(here, 'verilated')
+vroot = subprocess.check_output(['verilator', '--getenv', 'VERILATOR_ROOT'], text=True).strip()
+vinc = os.path.join(vroot, 'include')
+
+# Include paths are scoped to these sources so the rest of gem5 is not rebuilt.
+vpaths = [Dir(vdir), Dir(vinc), Dir(os.path.join(vinc, 'vltstd'))]
+
+SimObject('MatMulAccelRTL.py', sim_objects=['MatMulAccelRTL'])
+Source('matmul_accel_rtl.cc', append={'CPPPATH': vpaths})
+DebugFlag('MatMulAccel')
+
+# Verilated model sources (one set per array size) and the Verilator runtime.
+# Verilator output triggers warnings that gem5's -Werror would reject, so relax them here.
+vflags = ['-Wno-error', '-Wno-unused', '-Wno-sign-compare', '-Wno-deprecated',
+          '-Wno-unused-parameter', '-Wno-bool-operation', '-w']
+for f in sorted(glob.glob(os.path.join(vdir, 'VMatMulAccel_N*.cpp'))):
+    Source(File(f), append={'CCFLAGS': vflags, 'CPPPATH': vpaths})
+for f in ('verilated.cpp', 'verilated_threads.cpp'):
+    Source(File(os.path.join(vinc, f)), append={'CCFLAGS': vflags, 'CPPPATH': vpaths})
